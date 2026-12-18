@@ -6,7 +6,7 @@ This system combines **Drachtio** (SIP signaling), **FreeSWITCH** (media recordi
 
 ## Documentation Pages
 
-1. **[Telephony Setup (Drachtio & FreeSWITCH)](Telephony-Setup)** — Compiling `drachtio-server`, `libks`, `spandsp`, `sofia-sip`, and `FreeSWITCH` from source, configuring SIP profiles and ACLs, and setting up systemd units.
+1. **[Telephony Setup (Drachtio & FreeSWITCH)](Telephony Setup)** — Compiling `drachtio-server`, `libks`, `spandsp`, `sofia-sip`, and `FreeSWITCH` from source, configuring SIP profiles and ACLs, and setting up systemd units.
 2. **[AI Services (Whisper & LLM)](AI-Services)** — Configuring `whisper.service` and `llama.service` with `EnvironmentFile` support.
 3. **[Application Deployment & SSL](App-Deployment)** — Generating TLS certificates, configuring `.env`, installing `hotline.service`, and verifying startup logs.
 
