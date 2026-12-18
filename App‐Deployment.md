@@ -39,7 +39,7 @@ npm install --omit=dev
 If `_ssl/hotline.crt` and `_ssl/hotline.key` exist, the server starts with HTTPS on port `443` and redirects HTTP port `80` to HTTPS:
 
 ```bash
-DOMAIN="https://example.com"
+DOMAIN="hotline.example.com"
 mkdir -p /opt/hotline-service/_ssl
 
 openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
@@ -55,10 +55,10 @@ Copy `.env.example` and update key parameters in one block:
 ```bash
 cp /opt/hotline-service/.env.example /opt/hotline-service/.env
 
-sed -i 's|^APP_HOST=.*|APP_HOST=https://example.com|' /opt/hotline-service/.env
+sed -i 's|^APP_HOST=.*|APP_HOST=hotline.example.com|' /opt/hotline-service/.env
 sed -i 's|^COMPANY_NAME=.*|COMPANY_NAME=Corporate Hotline|' /opt/hotline-service/.env
 sed -i 's|^PRIMARY_LANGUAGE=.*|PRIMARY_LANGUAGE=en|' /opt/hotline-service/.env
-sed -i 's|^PRIMARY_NUMBER=.*|PRIMARY_NUMBER=emergency services|' /opt/hotline-service/.env
+sed -i 's|^PRIMARY_NUMBER=.*|PRIMARY_NUMBER=911|' /opt/hotline-service/.env
 sed -i 's|^MULTILINGUAL_NUMBER=.*|MULTILINGUAL_NUMBER=912|' /opt/hotline-service/.env
 sed -i 's|^LLM_ENABLED=.*|LLM_ENABLED=true|' /opt/hotline-service/.env
 ```
@@ -75,7 +75,7 @@ Wants=whisper.service
 [Service]
 Type=simple
 WorkingDirectory=/opt/hotline-service
-ExecStart=/usr/bin/node /opt/hotline-service/server.js
+ExecStart=/usr/local/bin/node /opt/hotline-service/server.js
 Restart=always
 RestartSec=3
 
