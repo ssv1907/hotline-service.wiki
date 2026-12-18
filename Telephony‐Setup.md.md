@@ -28,17 +28,21 @@ sudo make -j\$(nproc)
 sudo make install
 ```
 
-Create `/etc/drachtio.conf.xml` (replace `192.0.2.10` with your server IP):
+Set your server IP (`SERVER_IP`) and generate `/etc/drachtio.conf.xml` and `/etc/systemd/system/drachtio.service`:
 
-```xml
+```bash
+SERVER_IP="192.0.2.10"
+sudo mkdir -p /var/log/drachtio/archive
+
+cat <<EOF | sudo tee /etc/drachtio.conf.xml > /dev/null
 <drachtio>
   <admin port="9021" secret="cymru">127.0.0.1</admin>
   <request-handlers>
-    <request-handler sip-method="INVITE" http-method="POST">http://127.0.0.1:3000</request-handler>
+    <request-handler sip-method="INVITE" http-method="POST">http://127.0.0</request-handler>
   </request-handlers>
   <sip>
     <contacts>
-      <contact>sip:192.0.2.10:5060;transport=udp,tcp</contact>
+      <contact>sip:\${SERVER_IP}:5060;transport=udp,tcp</contact>
     </contacts>
     <udp-mtu>4096</udp-mtu>
   </sip>
@@ -54,15 +58,9 @@ Create `/etc/drachtio.conf.xml` (replace `192.0.2.10` with your server IP):
     <sofia-loglevel>3</sofia-loglevel>
   </logging>
 </drachtio>
-```
+EOF
 
-Create log directories and `/etc/systemd/system/drachtio.service`:
-
-```bash
-sudo mkdir -p /var/log/drachtio/archive
-```
-
-```ini
+cat <<'EOF' | sudo tee /etc/systemd/system/drachtio.service > /dev/null
 [Unit]
 Description=Drachtio SIP Server
 After=network.target
@@ -76,9 +74,8 @@ LimitNOFILE=65536
 
 [Install]
 WantedBy=multi-user.target
-```
+EOF
 
-```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now drachtio
 ```
@@ -119,48 +116,37 @@ sudo chown -R freeswitch:freeswitch /usr/local/freeswitch
 
 ## 4. Configuring FreeSWITCH for `drachtio-fsmrf`
 
-1. **`/usr/local/freeswitch/conf/vars.xml`** (replace `192.0.2.10` with your server IP):
-   ```xml
-   <X-PRE-PROCESS cmd="set" data="local_ip_v4=192.0.2.10"/>
-   <X-PRE-PROCESS cmd="set" data="external_sip_port=5080"/>
-   <X-PRE-PROCESS cmd="set" data="external_tls_port=5081"/>
-   ```
-2. **`/usr/local/freeswitch/conf/autoload_configs/acl.conf.xml`** (allow localhost and your PBX subnet):
-   ```xml
-   <list name="domains" default="deny">
-     <node type="allow" domain="\$\${domain}"/>
-     <node type="allow" cidr="127.0.0.1/32"/>
-     <node type="allow" cidr="198.51.100.0/24"/>
-   </list>
-   ```
-3. **`/usr/local/freeswitch/conf/sip_profiles/external.xml`**:
-   ```xml
-   <param name="auth-calls" value="false"/>
-   <param name="apply-inbound-acl" value="domains"/>
-   <param name="rtp-ip" value="\[{local_ip_v4}"/> <param name="sip-ip" value="\]{local_ip_v4}"/>
-   ```
-4. **`/etc/systemd/system/freeswitch.service`**:
-   ```ini
-   [Unit]
-   Description=FreeSWITCH Media Server
-   After=network.target
-
-   [Service]
-   Type=forking
-   PIDFile=/usr/local/freeswitch/run/freeswitch.pid
-   User=freeswitch
-   Group=freeswitch
-   ExecStart=/usr/local/freeswitch/bin/freeswitch -u freeswitch -g freeswitch -ncwait -nonat
-   TimeoutSec=45s
-   Restart=always
-   RestartSec=3
-   LimitNOFILE=65536
-
-   [Install]
-   WantedBy=multi-user.target
-   ```
+Adjust `SERVER_IP` and `PBX_SUBNET` below and apply all FreeSWITCH settings in one block:
 
 ```bash
+SERVER_IP="192.0.2.10"
+PBX_SUBNET="198.51.100.0/24"
+FS_CONF="/usr/local/freeswitch/conf"
+
+sudo sed -i "s|external_sip_port=5080|external_sip_port=5080\"/><X-PRE-PROCESS cmd=\"set\" data=\"local_ip_v4=\({SERVER_IP}\vert{}" "\){FS_CONF}/vars.xml"
+sudo sed -i "s|</list>|  <node type=\"allow\" cidr=\"127.0.0.1/32\"/>\n  <node type=\"allow\" cidr=\"\({PBX_SUBNET}\"/>\n</list>\vert{}" "\){FS_CONF}/autoload_configs/acl.conf.xml"
+sudo sed -i 's|<param name="auth-calls" value="true"/>|<param name="auth-calls" value="false"/>|g' "\${FS_CONF}/sip_profiles/external.xml"
+
+cat <<'EOF' | sudo tee /etc/systemd/system/freeswitch.service > /dev/null
+[Unit]
+Description=FreeSWITCH Media Server
+After=network.target
+
+[Service]
+Type=forking
+PIDFile=/usr/local/freeswitch/run/freeswitch.pid
+User=freeswitch
+Group=freeswitch
+ExecStart=/usr/local/freeswitch/bin/freeswitch -u freeswitch -g freeswitch -ncwait -nonat
+TimeoutSec=45s
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
 sudo systemctl daemon-reload
 sudo systemctl enable --now freeswitch
 fs_cli -x "sofia status"
