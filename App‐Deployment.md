@@ -5,9 +5,23 @@ This guide covers installing **Node.js 22+**, generating TLS certificates, confi
 ## 1. Installing Node.js 22+
 
 ```bash
-curl -fsSL https://nodesource.com | sudo -E bash -
-sudo apt install -y nodejs
-node -v
+# Download and install nvm:
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash
+
+# in lieu of restarting the shell
+\. "$HOME/.nvm/nvm.sh"
+
+# Download and install Node.js:
+nvm install 26
+
+sudo ln -sf "$(which node)" /usr/local/bin/node
+sudo ln -sf "$(which npm)" /usr/local/bin/npm
+
+# Verify the Node.js version:
+node -v # Should print "v26.15.1"
+
+# Verify npm version:
+npm -v # Should print "11.21.3"
 ```
 
 ## 2. Cloning & Installing Dependencies
